@@ -3188,6 +3188,14 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
           const g = gflip > 0 ? pts[i].ground : pts[i].ceil;
           if (!g) continue;
           const top = gflip > 0 ? g.y : g.y + g.h;
+          // a thin platform you can jump through: never hang off it by the chest, pop up onto it
+          if (g.oneWay && gflip > 0) {
+            if (!(this.climbCd > 0) && P.vel(pts[PELVIS]).y > -120) {
+              const d = pts[PELVIS].y - (top - 34 * this.scale);
+              if (d > 0) { const v = Math.sqrt(2 * 2200 * (d + 8)); for (const p of pts) { const pv = P.vel(p); P.setVel(p, pv.x, -v); } this.climbCd = 0.25; this.launchT = 0.2; }
+            }
+            continue;
+          }
           const ex = Math.min(Math.abs(pts[PELVIS].x - g.x), Math.abs(pts[PELVIS].x - (g.x + g.w)));
           if (ex > 30 * this.scale && pts[PELVIS].x > g.x && pts[PELVIS].x < g.x + g.w) continue; // not an edge: a straddle
           if ((pts[PELVIS].y - top) * gflip > 4) { this.ledge = g; break; }
@@ -3204,7 +3212,23 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
 
       // aim
       const mx = intent.move;
-      if (intent.hasAim) {
+      // auto-aim for human players: always point at the nearest enemy (one in plain sight first)
+      let autoA = null;
+      if (!this.brain && this.alive && world.robots && !world.mods.noAutoAim) {
+        const c = pts[CHEST], survival = world.robots.some((o) => o.team === 'enemy' && o.alive);
+        let best = null, bd = Infinity, bv = false;
+        for (const o of world.robots) {
+          if (o === this || !o.alive || !o.pts) continue;
+          if (survival ? o.team !== 'enemy' : o.team === this.team) continue;
+          const oc = o.pts[CHEST], d = Math.hypot(oc.x - c.x, oc.y - c.y);
+          const vis = !P.raycast(c.x, c.y, oc.x, oc.y, world.rects);
+          if ((vis && !bv) || (vis === bv && d < bd)) { best = oc; bd = d; bv = vis; }
+        }
+        if (best) autoA = Math.atan2(best.y - c.y, best.x - c.x);
+      }
+      if (autoA !== null && (canAct || intent.hasAim)) {
+        this.aim = BR.angleLerp(this.aim, autoA, 0.5);
+      } else if (intent.hasAim) {
         const c = pts[CHEST];
         this.aim = Math.atan2(intent.aimY - c.y, intent.aimX - c.x);
       } else if (canAct) {
