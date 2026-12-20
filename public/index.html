@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>BOLTS</title>
-<meta name="author" content="عبد الملك خالد السعيد - Abdulmalik Khalid Alsaeed">
-<meta name="copyright" content="© 2026 عبد الملك خالد السعيد. جميع الحقوق محفوظة.">
+<meta name="author" content="عبد الملك خالد السعيد وفارس الدهام - Abdulmalik Khalid Alsaeed &amp; Faris Aldahham">
+<meta name="copyright" content="© 2026 عبد الملك خالد السعيد وفارس الدهام. جميع الحقوق محفوظة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Russo+One&family=Cairo:wght@600;700;800&family=Lalezar&family=Bangers&family=Patrick+Hand&family=Permanent+Marker&display=swap" rel="stylesheet">
@@ -699,6 +699,14 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
 .acc-panel .acc-who { font: 800 32px 'Cairo', var(--body); color: var(--lime); }
 .acc-panel .acc-coins { font: 700 18px 'Cairo', var(--body); color: var(--gold); margin: 6px 0 10px; }
 
+/* first-matches controls card */
+.howto { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: 1200px; padding: 12px 16px; background: rgba(10,14,26,.82); border: 1px solid var(--line); border-radius: 10px;
+  font: 600 15px var(--body); color: var(--ink); pointer-events: none; z-index: 5; animation: howtoIn .35s ease-out, howtoOut .6s ease-in 8.4s forwards; }
+.howto span { white-space: nowrap; }
+.howto b { display: inline-block; min-width: 22px; padding: 2px 7px; margin: 0 3px; border-radius: 5px; background: #1c2438; border: 1px solid rgba(34,229,255,.45); color: var(--cyan); font-weight: 700; text-align: center; }
+@keyframes howtoIn { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes howtoOut { to { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -1713,7 +1721,7 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
       // (only for rects that moved this step: static geometry keeps plain minimum-penetration)
       const rdx = R.dx || 0, rdy = R.dy || 0;
       let m = Math.min(dl, dr, dt, db);
-      if (rdx || rdy) {
+      {
         const ox = p.ox !== undefined ? p.ox : p.px, oy = p.oy !== undefined ? p.oy : p.py;
         const inL = ox <= left - rdx, inR = ox >= right - rdx, inT = oy <= top - rdy, inB = oy >= bottom - rdy;
         if (inL || inR || inT || inB) m = Math.min(inL ? dl : Infinity, inR ? dr : Infinity, inT ? dt : Infinity, inB ? db : Infinity);
@@ -2987,7 +2995,7 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
   const K = [0.17, 0.15, 0.2, 0.12, 0.2, 0.3, 0.24, 0.42, 0.2, 0.3, 0.2, 0.3];
   const WOBBLE = 0.14;
 
-  const SPEED = 430, ACC_G = 4000, ACC_A = 2400, JUMP_V = 800, DJUMP_V = 700;
+  const SPEED = 470, ACC_G = 6000, ACC_A = 3600, JUMP_V = 800, DJUMP_V = 700;
 
   class Robot {
     constructor(o) {
@@ -3159,7 +3167,7 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
       const canAct = !frozen && !dancing && st.pinned <= 0;
       if (this.stagger > 0) this.stagger -= dt;
       const ctrlTarget = frozen ? 0 : this.stagger > 0 ? 0.3 : 1;
-      this.ctrl = ctrlTarget < this.ctrl ? ctrlTarget : Math.min(1, this.ctrl + dt * 4);
+      this.ctrl = ctrlTarget < this.ctrl ? ctrlTarget : Math.min(1, this.ctrl + dt * 6);
       // getting back up after being knocked silly: a little crouch-and-pop with a puff of dust
       if (this.ctrl < 0.35) this.downT = (this.downT || 0) + dt;
       else { if (this.downT > 0.25 && this.anim && this.alive) { this.anim.sq = 0.22; this.anim.sqv = -3; if (BR.Fx) { const fp = this.pts[FOOT_F]; BR.Fx.emit('dust', fp.x, fp.y, { n: 3 }); } } this.downT = 0; }
@@ -3180,6 +3188,8 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
           const g = gflip > 0 ? pts[i].ground : pts[i].ceil;
           if (!g) continue;
           const top = gflip > 0 ? g.y : g.y + g.h;
+          const ex = Math.min(Math.abs(pts[PELVIS].x - g.x), Math.abs(pts[PELVIS].x - (g.x + g.w)));
+          if (ex > 30 * this.scale && pts[PELVIS].x > g.x && pts[PELVIS].x < g.x + g.w) continue; // not an edge: a straddle
           if ((pts[PELVIS].y - top) * gflip > 4) { this.ledge = g; break; }
         }
       }
@@ -3217,14 +3227,14 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
         const cur = P.vel(pts[PELVIS]).x;
         const icy = this.groundRect && this.groundRect.friction !== undefined && this.groundRect.friction < 0.1;
         let acc = (this.grounded ? (icy ? (mx ? 650 : 260) : ACC_G) : ACC_A) * dt * Math.min(1, this.ctrl * 1.25);
-        if (!mx && !this.grounded) acc *= 0.25;
+        if (!mx && !this.grounded) acc *= 0.45;
         const dv = BR.clamp(target - cur, -acc, acc);
         if (mx || this.grounded) for (const p of pts) p.px -= dv * STEP;
       }
 
       // jump (edge), with buffer + coyote + double jump
       const jumpEdge = intent.jump && !this.prev.jump;
-      if (jumpEdge) this.jumpBuf = 0.12; else this.jumpBuf -= dt;
+      if (jumpEdge) this.jumpBuf = 0.15; else this.jumpBuf -= dt;
       // ledge: jump, or keep pushing toward the platform, to climb onto it
       if (this.ledge && canAct && (this.climbCd || 0) <= 0) {
         const L = this.ledge, toward = Math.sign(L.x + L.w / 2 - pts[PELVIS].x) || 1;
@@ -3251,7 +3261,9 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
       // variable jump height
       // (not while climbing a ledge: that lift is sized exactly and must not be cut short)
       if (this.launchT > 0) this.launchT -= dt;
-      if (!intent.jump && vy < -200 && !this.grounded && !(this.climbCd > 0) && !(this.launchT > 0)) for (const p of pts) p.ay += 2200 * gflip * 0.9;
+      if (!intent.jump && vy < -200 && !this.grounded && !(this.climbCd > 0) && !(this.launchT > 0)) for (const p of pts) p.ay += 2200 * gflip * 1.4;
+      // falling after the peak: a bit more gravity so jumps don't feel floaty (not while hurt, sliding, hanging or climbing)
+      if (canAct && this.ctrl > 0.5 && !this.grounded && !this.sliding && !this.ledge && !(this.climbCd > 0) && !(this.launchT > 0) && vy > 0) for (const p of pts) { p.ax += world.gravity.x * 0.3 * p.gs; p.ay += world.gravity.y * 0.3 * p.gs; }
 
       // drop through one-way platforms
       if (intent.drop && canAct && this.groundRect && this.groundRect.oneWay) this.dropT = 0.22;
@@ -3267,7 +3279,7 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
       if (frozen) this.holdFrozen();
       else this.applyPose(this.ctrl);
 
-      this.physics(dt, world, this.grounded ? 0.992 : 0.996);
+      this.physics(dt, world, this.grounded ? 0.996 : 0.996);
 
       // pinned to a wall
       if (st.pinned > 0 && this.pinAt) { for (const p of pts) { p.px = p.x; p.py = p.y; } }
@@ -3419,7 +3431,8 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
       const pts = this.pts;
       for (let k = 0; k < rects.length; k++) {
         const R = rects[k];
-        if (R.off || R.oneWay || R.h > 90) continue;
+        if (R.off || R.h > 90) continue;
+        if (R.oneWay && (pts[PELVIS].drop || P.vel(pts[PELVIS]).y < -60)) continue; // still rising through it, or dropping on purpose
         const mid = R.y + R.h / 2;
         let mUp = 0, mDown = 0, inX = 0;
         for (let i = 0; i < pts.length; i++) {
@@ -3429,6 +3442,7 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
           if (p.y < mid) mUp += MASS[i]; else mDown += MASS[i];
         }
         if (inX < 2 || !mUp || !mDown) continue;
+        if (R.oneWay && mUp < mDown) continue; // mostly below a one-way: the collision already lets it fall through
         const up = mUp >= mDown;
         // only a real crossing: something on the far side of the slab, not just a point resting on a face
         let crossing = false;
@@ -6700,9 +6714,9 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
 (function (BR) {
   const P = BR.P;
   const DIFF = {
-    easy: { err: 0.35, react: 0.55, block: 0.15, lead: 0.3, shove: 0.25, think: 0.22 },
-    med: { err: 0.15, react: 0.3, block: 0.45, lead: 0.7, shove: 0.55, think: 0.14 },
-    hard: { err: 0.05, react: 0.14, block: 0.8, lead: 1, shove: 0.85, think: 0.08 },
+    easy: { err: 0.5, react: 0.8, block: 0.05, lead: 0.15, shove: 0.15, think: 0.3 },
+    med: { err: 0.28, react: 0.48, block: 0.25, lead: 0.45, shove: 0.35, think: 0.2 },
+    hard: { err: 0.12, react: 0.25, block: 0.55, lead: 0.8, shove: 0.65, think: 0.12 },
   };
   // gravity of lobbed projectiles (must match weapons.js spawn())
   const LOB_G = { grenade: 1700, cluster: 1700, mine: 1600, barrel: 1800, saw: 1600, disco: 900, nail: 300 };
@@ -6790,7 +6804,7 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
         const g = def && LOB_G[def.proj] ? LOB_G[def.proj] * (world.mods.gravScale || 1) * (world.mods.projGrav || 1) : 0;
         const want = (g ? lobAngle(ax - c.x, ay - c.y, sp, g) : Math.atan2(ay - c.y, ax - c.x)) + this.errA;
         if (this.aimTgt !== tgt || this.aimA === undefined) { this.aimA = this.aimA === undefined ? want : want + (Math.random() < 0.5 ? -1 : 1) * (0.1 + D.err); this.aimTgt = tgt; }
-        { let d = want - this.aimA; d = Math.atan2(Math.sin(d), Math.cos(d)); this.aimA += d * Math.min(1, dt * (this.diff === 'hard' ? 18 : this.diff === 'med' ? 13 : 9)); }
+        { let d = want - this.aimA; d = Math.atan2(Math.sin(d), Math.cos(d)); this.aimA += d * Math.min(1, dt * (this.diff === 'hard' ? 13 : this.diff === 'med' ? 9 : 6)); }
         const base = this.aimA;
         it.aimX = c.x + Math.cos(base) * 200; it.aimY = c.y + Math.sin(base) * 200;
         // line of sight
@@ -9748,7 +9762,7 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
   }
 
   // ---------- owner credits ----------
-  const OWNER = { ar: 'عبد الملك خالد السعيد', en: 'Abdulmalik Khalid Alsaeed', year: 2026 };
+  const OWNER = { ar: 'عبد الملك خالد السعيد وفارس الدهام', en: 'Abdulmalik Khalid Alsaeed & Faris Aldahham', year: 2026 };
   function ownerCopy() { return BR.lang === 'ar' ? '© ' + F(OWNER.year) + ' ' + OWNER.ar + '. جميع الحقوق محفوظة.' : '© ' + OWNER.year + ' ' + OWNER.en + '. All rights reserved.'; }
   function openCredits() {
     const ar = BR.lang === 'ar';
@@ -10687,6 +10701,21 @@ html[dir=rtl] .accbtn { left: auto; right: 196px; }
       match.onEvent = cfg._net && BR.Net ? BR.Net.realRng(onMatchEvent) : onMatchEvent;
       hud = buildHud();
       root.appendChild(hud.el);
+      // first few matches: a short controls card so new players (and jam judges) know the keys
+      try {
+        const humans = (cfg.slots || []).filter((s) => s && /^p[1-4]$/.test(s.kind)).length;
+        if (!cfg._net && humans === 1 && !(BR.Touch && BR.Touch.on) && (save.stats.matches || 0) < 3) {
+          const ar = BR.lang === 'ar';
+          const items = ar
+            ? [['<b>A</b><b>D</b>', 'حركة'], ['<b>W</b><b>Space</b>', 'قفز (مرتين = دبل جمب)'], ['<b>S</b>', 'نزول'], ['🖱️ يسار', 'ضرب'], ['🖱️ يمين', 'صد'], ['<b>Shift</b>', 'دفّة'], ['<b>Q</b>', 'ارمِ السلاح'], ['<b>Esc</b>', 'إيقاف']]
+            : [['<b>A</b><b>D</b>', 'Move'], ['<b>W</b><b>Space</b>', 'Jump (twice = double jump)'], ['<b>S</b>', 'Drop'], ['🖱️ Left', 'Fire'], ['🖱️ Right', 'Block'], ['<b>Shift</b>', 'Shove'], ['<b>Q</b>', 'Throw weapon'], ['<b>Esc</b>', 'Pause']];
+          const card = document.createElement('div');
+          card.className = 'howto'; card.setAttribute('data-no-i18n', ''); card.dir = ar ? 'rtl' : 'ltr';
+          card.innerHTML = items.map(([k, t]) => '<span>' + k + ' ' + t + '</span>').join('<span style="opacity:.35">•</span>');
+          hud.el.appendChild(card);
+          setTimeout(() => card.remove(), 9500);
+        }
+      } catch (e) { /* the hint is optional */ }
       current = { el: hud.el };
       match.startRound();
       G.world = match.world;
